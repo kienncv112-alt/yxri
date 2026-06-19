@@ -1,218 +1,312 @@
--- WARNING: This script is for educational purposes only.
--- Using hacks or exploits in Roblox games is against Roblox's Terms of Service and can result in bans.
+-- Note: This script is for educational purposes only. Using hacks in games is against terms of service and can result in bans.
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
 local LocalPlayer = Players.LocalPlayer
 local Mouse = LocalPlayer:GetMouse()
-local UserInputService = game:GetService("UserInputService")
-local RunService = game:GetService("RunService")
+local Camera = workspace.CurrentCamera
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
--- Create ScreenGui
-local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "MM2HackGUI"
-ScreenGui.ResetOnSpawn = false
-ScreenGui.Parent = game:GetService("CoreGui")
+-- UI Library (Kavo UI)
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/xHeptc/Kavo-UI-Library/main/source.lua"))()
 
--- Create main frame
-local Frame = Instance.new("Frame")
-Frame.Size = UDim2.new(0, 300, 0, 200)
-Frame.Position = UDim2.new(0.5, -150, 0.5, -100)
-Frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-Frame.BorderSizePixel = 0
-Frame.Parent = ScreenGui
+local Window = Library.CreateLib("Murder Mystery 2 Ultimate Hack", "DarkTheme")
 
--- Title
-local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(1, 0, 0, 30)
-Title.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-Title.BorderSizePixel = 0
-Title.Text = "MM2 Hack GUI"
-Title.TextColor3 = Color3.new(1, 1, 1)
-Title.Font = Enum.Font.SourceSansBold
-Title.TextSize = 20
-Title.Parent = Frame
+-- Variables
+local ESPEnabled = false
+local InfJumpEnabled = false
+local WalkThroughWalls = false
+local KillAllEnabled = false
+local ShootThroughWalls = false
+local AntiFlyEnabled = false
+local TouchFlyEnabled = false
 
--- Close button
-local CloseButton = Instance.new("TextButton")
-CloseButton.Size = UDim2.new(0, 30, 0, 30)
-CloseButton.Position = UDim2.new(1, -30, 0, 0)
-CloseButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-CloseButton.Text = "X"
-CloseButton.TextColor3 = Color3.new(1, 1, 1)
-CloseButton.Font = Enum.Font.SourceSansBold
-CloseButton.TextSize = 20
-CloseButton.Parent = Frame
+local Murderer = nil
+local Sheriff = nil
 
-CloseButton.MouseButton1Click:Connect(function()
-    ScreenGui:Destroy()
-end)
+-- Functions
 
--- Dragging functionality
-local dragging = false
-local dragInput, mousePos, framePos
-
-local function update(input)
-    local delta = input.Position - mousePos
-    Frame.Position = UDim2.new(framePos.X.Scale, framePos.X.Offset + delta.X, framePos.Y.Scale, framePos.Y.Offset + delta.Y)
-end
-
-Frame.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-        dragging = true
-        mousePos = input.Position
-        framePos = Frame.Position
-
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then
-                dragging = false
+-- Get roles
+local function UpdateRoles()
+    Murderer = nil
+    Sheriff = nil
+    for _, player in pairs(Players:GetPlayers()) do
+        local char = player.Character
+        if char and char:FindFirstChild("Humanoid") then
+            local role = player:FindFirstChild("Role") or player:FindFirstChild("role") or player:FindFirstChild("RoleValue")
+            if role then
+                local val = role.Value or role.Value
+                if tostring(val):lower():find("murder") then
+                    Murderer = player
+                elseif tostring(val):lower():find("sheriff") then
+                    Sheriff = player
+                end
             end
-        end)
-    end
-end)
-
-Frame.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement then
-        dragInput = input
-    end
-end)
-
-UserInputService.InputChanged:Connect(function(input)
-    if input == dragInput and dragging then
-        update(input)
-    end
-end)
-
--- Create toggle buttons and features
-
--- Function to create toggle buttons
-local function createToggle(name, position, callback)
-    local ToggleFrame = Instance.new("Frame")
-    ToggleFrame.Size = UDim2.new(1, -20, 0, 40)
-    ToggleFrame.Position = position
-    ToggleFrame.BackgroundTransparency = 1
-    ToggleFrame.Parent = Frame
-
-    local Label = Instance.new("TextLabel")
-    Label.Size = UDim2.new(0.7, 0, 1, 0)
-    Label.BackgroundTransparency = 1
-    Label.Text = name
-    Label.TextColor3 = Color3.new(1, 1, 1)
-    Label.Font = Enum.Font.SourceSans
-    Label.TextSize = 18
-    Label.TextXAlignment = Enum.TextXAlignment.Left
-    Label.Parent = ToggleFrame
-
-    local ToggleButton = Instance.new("TextButton")
-    ToggleButton.Size = UDim2.new(0, 50, 0, 25)
-    ToggleButton.Position = UDim2.new(0.75, 0, 0.25, 0)
-    ToggleButton.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
-    ToggleButton.Text = "OFF"
-    ToggleButton.TextColor3 = Color3.new(1, 1, 1)
-    ToggleButton.Font = Enum.Font.SourceSansBold
-    ToggleButton.TextSize = 18
-    ToggleButton.Parent = ToggleFrame
-
-    local toggled = false
-
-    ToggleButton.MouseButton1Click:Connect(function()
-        toggled = not toggled
-        if toggled then
-            ToggleButton.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
-            ToggleButton.Text = "ON"
-        else
-            ToggleButton.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
-            ToggleButton.Text = "OFF"
         end
-        callback(toggled)
-    end)
+    end
 end
 
--- Feature: Infinite Stamina
-local staminaConnection
-createToggle("Infinite Stamina", UDim2.new(0, 10, 0, 40), function(enabled)
+-- ESP
+local ESPFolder = Instance.new("Folder", Camera)
+ESPFolder.Name = "ESPFolder"
+
+local function CreateESP(player)
+    if player == LocalPlayer then return end
+    local box = Drawing.new("Square")
+    box.Visible = false
+    box.Color = Color3.new(1, 1, 1)
+    box.Thickness = 2
+    box.Transparency = 1
+    box.Filled = false
+    return box
+end
+
+local ESPBoxes = {}
+
+local function UpdateESP()
+    if not ESPEnabled then
+        for _, box in pairs(ESPBoxes) do
+            box.Visible = false
+            box:Remove()
+        end
+        ESPBoxes = {}
+        return
+    end
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.Health > 0 then
+            local root = player.Character.HumanoidRootPart
+            local pos, onScreen = Camera:WorldToViewportPoint(root.Position)
+            if onScreen then
+                if not ESPBoxes[player] then
+                    ESPBoxes[player] = CreateESP(player)
+                end
+                local box = ESPBoxes[player]
+                local size = 1000 / pos.Z
+                box.Size = Vector2.new(size, size * 2)
+                box.Position = Vector2.new(pos.X - box.Size.X / 2, pos.Y - box.Size.Y / 2)
+                if player == Murderer then
+                    box.Color = Color3.new(1, 0, 0)
+                elseif player == Sheriff then
+                    box.Color = Color3.new(0, 0, 1)
+                else
+                    box.Color = Color3.new(0, 1, 0)
+                end
+                box.Visible = true
+            elseif ESPBoxes[player] then
+                ESPBoxes[player].Visible = false
+            end
+        elseif ESPBoxes[player] then
+            ESPBoxes[player].Visible = false
+        end
+    end
+end
+
+-- Infinite Jump
+UserInputService.JumpRequest:Connect(function()
+    if InfJumpEnabled then
+        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+            LocalPlayer.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+        end
+    end
+end)
+
+-- Walk Through Walls
+local function SetWalkThroughWalls(enabled)
+    for _, part in pairs(workspace:GetDescendants()) do
+        if part:IsA("BasePart") and part.CanCollide and part.Name ~= "HumanoidRootPart" then
+            if enabled then
+                part.CanCollide = false
+            else
+                part.CanCollide = true
+            end
+        end
+    end
+end
+
+-- Kill All (only if you are Murderer)
+local function KillAll()
+    if not Murderer or LocalPlayer ~= Murderer then return end
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.Health > 0 then
+            local targetHumanoid = player.Character.Humanoid
+            local targetRoot = player.Character:FindFirstChild("HumanoidRootPart")
+            if targetRoot then
+                -- Fire murder event or simulate kill
+                local MurderEvent = ReplicatedStorage:FindFirstChild("MurderEvent") or ReplicatedStorage:FindFirstChild("KnifeEvent") or ReplicatedStorage:FindFirstChild("KillEvent")
+                if MurderEvent and MurderEvent:IsA("RemoteEvent") then
+                    MurderEvent:FireServer(player.Character)
+                else
+                    targetHumanoid.Health = 0
+                end
+            end
+        end
+    end
+end
+
+-- Shoot Through Walls (only if you have gun)
+local function ShootThroughWallsEnabled(enabled)
+    ShootThroughWalls = enabled
+    -- This is complex and depends on the gun script, so we simulate by disabling raycast ignore
+    -- This is a placeholder as actual implementation depends on game internals
+end
+
+-- Teleport functions
+local function TeleportToPosition(pos)
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(pos)
+    end
+end
+
+local function TeleportToPlayer(targetPlayer)
+    if targetPlayer and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        TeleportToPosition(targetPlayer.Character.HumanoidRootPart.Position + Vector3.new(0, 5, 0))
+    end
+end
+
+local function TeleportToMap()
+    local map = workspace:FindFirstChild("Map") or workspace:FindFirstChild("GameMap")
+    if map then
+        local pos = map:GetModelCFrame and map:GetModelCFrame().p or map.PrimaryPart and map.PrimaryPart.Position
+        if pos then
+            TeleportToPosition(pos + Vector3.new(0, 10, 0))
+        end
+    end
+end
+
+local function TeleportToLobby()
+    local lobby = workspace:FindFirstChild("Lobby") or workspace:FindFirstChild("SpawnLocation")
+    if lobby then
+        local pos = lobby.Position or lobby.PrimaryPart and lobby.PrimaryPart.Position
+        if pos then
+            TeleportToPosition(pos + Vector3.new(0, 5, 0))
+        end
+    end
+end
+
+-- Anti Fly
+local AntiFlyConnection
+local function SetAntiFly(enabled)
     if enabled then
-        staminaConnection = RunService.Heartbeat:Connect(function()
-            local character = LocalPlayer.Character
-            if character then
-                local humanoid = character:FindFirstChildOfClass("Humanoid")
-                if humanoid and humanoid:FindFirstChild("Stamina") then
-                    humanoid.Stamina.Value = humanoid.Stamina.MaxValue
+        AntiFlyConnection = RunService.Stepped:Connect(function()
+            if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+                if LocalPlayer.Character.Humanoid:GetState() == Enum.HumanoidStateType.Flying or LocalPlayer.Character.Humanoid:GetState() == Enum.HumanoidStateType.Freefall then
+                    LocalPlayer.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Landed)
                 end
             end
         end)
     else
-        if staminaConnection then
-            staminaConnection:Disconnect()
-            staminaConnection = nil
+        if AntiFlyConnection then
+            AntiFlyConnection:Disconnect()
+            AntiFlyConnection = nil
         end
     end
-end)
+end
 
--- Feature: No Knife Cooldown
-local knifeCooldownConnection
-createToggle("No Knife Cooldown", UDim2.new(0, 10, 0, 90), function(enabled)
+-- Touch Fly (allows walking on air by touching)
+local TouchFlyConnection
+local function SetTouchFly(enabled)
     if enabled then
-        local mt = getrawmetatable(game)
-        local oldNamecall = mt.__namecall
-        setreadonly(mt, false)
-        mt.__namecall = newcclosure(function(self, ...)
-            local method = getnamecallmethod()
-            local args = {...}
-            if tostring(self) == "Knife" and method == "FireServer" then
-                -- Prevent cooldown by skipping cooldown checks
-                return
-            end
-            return oldNamecall(self, ...)
-        end)
-        knifeCooldownConnection = true
-    else
-        if knifeCooldownConnection then
-            -- Reload script or reset metatable to remove hook
-            -- This is a placeholder as resetting metatable hooks requires script reload
-            knifeCooldownConnection = nil
-        end
-    end
-end)
-
--- Feature: Auto Knife (auto attack nearby players)
-local autoKnifeConnection
-createToggle("Auto Knife", UDim2.new(0, 10, 0, 140), function(enabled)
-    if enabled then
-        autoKnifeConnection = RunService.Heartbeat:Connect(function()
-            local character = LocalPlayer.Character
-            if not character then return end
-            local humanoidRootPart = character:FindFirstChild("HumanoidRootPart")
-            if not humanoidRootPart then return end
-
-            for _, player in pairs(Players:GetPlayers()) do
-                if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
-                    local targetHRP = player.Character.HumanoidRootPart
-                    local distance = (humanoidRootPart.Position - targetHRP.Position).Magnitude
-                    if distance <= 5 then
-                        -- Fire knife attack event
-                        local knifeEvent = LocalPlayer.Backpack:FindFirstChild("Knife") or LocalPlayer.Character:FindFirstChild("Knife")
-                        if knifeEvent and knifeEvent:FindFirstChild("KnifeEvent") then
-                            pcall(function()
-                                knifeEvent.KnifeEvent:FireServer(player.Character)
-                            end)
-                        else
-                            -- Try to find remote event in ReplicatedStorage or elsewhere
-                            local ReplicatedStorage = game:GetService("ReplicatedStorage")
-                            local knifeRemote = ReplicatedStorage:FindFirstChild("KnifeEvent") or ReplicatedStorage:FindFirstChild("Knife")
-                            if knifeRemote and knifeRemote:IsA("RemoteEvent") then
-                                pcall(function()
-                                    knifeRemote:FireServer(player.Character)
-                                end)
-                            end
-                        end
-                    end
+        TouchFlyConnection = RunService.Heartbeat:Connect(function()
+            if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") and LocalPlayer.Character:FindFirstChild("Humanoid") then
+                local root = LocalPlayer.Character.HumanoidRootPart
+                local ray = Ray.new(root.Position, Vector3.new(0, -5, 0))
+                local part, pos = workspace:FindPartOnRay(ray, LocalPlayer.Character)
+                if not part then
+                    LocalPlayer.Character.Humanoid.PlatformStand = true
+                    root.Velocity = Vector3.new(0, 0, 0)
+                else
+                    LocalPlayer.Character.Humanoid.PlatformStand = false
                 end
             end
         end)
     else
-        if autoKnifeConnection then
-            autoKnifeConnection:Disconnect()
-            autoKnifeConnection = nil
+        if TouchFlyConnection then
+            TouchFlyConnection:Disconnect()
+            TouchFlyConnection = nil
+            if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+                LocalPlayer.Character.Humanoid.PlatformStand = false
+            end
         end
     end
+end
+
+-- UI Setup
+
+local MainTab = Window:NewTab("Main")
+local MainSection = MainTab:NewSection("Features")
+
+MainSection:NewToggle("Walk Through Walls", "Toggle walking through walls", function(state)
+    WalkThroughWalls = state
+    SetWalkThroughWalls(state)
+end)
+
+MainSection:NewToggle("Infinite Jump", "Toggle infinite jump", function(state)
+    InfJumpEnabled = state
+end)
+
+MainSection:NewToggle("ESP Everyone / Murder / Sheriff", "Toggle ESP", function(state)
+    ESPEnabled = state
+end)
+
+MainSection:NewToggle("Kill All (Only if Murderer)", "Kill all players if you are murderer", function(state)
+    KillAllEnabled = state
+    if state then
+        UpdateRoles()
+        KillAll()
+    end
+end)
+
+MainSection:NewToggle("Shoot Through Walls (Only if Gun)", "Shoot through walls", function(state)
+    ShootThroughWallsEnabled(state)
+end)
+
+local TeleportSection = MainTab:NewSection("Teleport")
+
+TeleportSection:NewButton("Teleport to Map", "Teleport to map", function()
+    TeleportToMap()
+end)
+
+TeleportSection:NewButton("Teleport to Lobby", "Teleport to lobby", function()
+    TeleportToLobby()
+end)
+
+TeleportSection:NewButton("Teleport to Sheriff", "Teleport to sheriff", function()
+    UpdateRoles()
+    if Sheriff then
+        TeleportToPlayer(Sheriff)
+    end
+end)
+
+TeleportSection:NewButton("Teleport to Murderer", "Teleport to murderer", function()
+    UpdateRoles()
+    if Murderer then
+        TeleportToPlayer(Murderer)
+    end
+end)
+
+local FlySection = MainTab:NewSection("Fly")
+
+FlySection:NewToggle("Anti Fly", "Prevent flying", function(state)
+    AntiFlyEnabled = state
+    SetAntiFly(state)
+end)
+
+FlySection:NewToggle("Touch Fly", "Walk on air by touching", function(state)
+    TouchFlyEnabled = state
+    SetTouchFly(state)
+end)
+
+-- Update roles periodically
+spawn(function()
+    while true do
+        UpdateRoles()
+        wait(5)
+    end
+end)
+
+-- ESP update loop
+RunService.RenderStepped:Connect(function()
+    UpdateESP()
 end)
