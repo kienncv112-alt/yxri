@@ -1,0 +1,218 @@
+-- WARNING: This script is for educational purposes only.
+-- Using hacks or exploits in Roblox games is against Roblox's Terms of Service and can result in bans.
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Mouse = LocalPlayer:GetMouse()
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+-- Create ScreenGui
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "MM2HackGUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = game:GetService("CoreGui")
+
+-- Create main frame
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 300, 0, 200)
+Frame.Position = UDim2.new(0.5, -150, 0.5, -100)
+Frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Frame.BorderSizePixel = 0
+Frame.Parent = ScreenGui
+
+-- Title
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+Title.BorderSizePixel = 0
+Title.Text = "MM2 Hack GUI"
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 20
+Title.Parent = Frame
+
+-- Close button
+local CloseButton = Instance.new("TextButton")
+CloseButton.Size = UDim2.new(0, 30, 0, 30)
+CloseButton.Position = UDim2.new(1, -30, 0, 0)
+CloseButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+CloseButton.Text = "X"
+CloseButton.TextColor3 = Color3.new(1, 1, 1)
+CloseButton.Font = Enum.Font.SourceSansBold
+CloseButton.TextSize = 20
+CloseButton.Parent = Frame
+
+CloseButton.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+end)
+
+-- Dragging functionality
+local dragging = false
+local dragInput, mousePos, framePos
+
+local function update(input)
+    local delta = input.Position - mousePos
+    Frame.Position = UDim2.new(framePos.X.Scale, framePos.X.Offset + delta.X, framePos.Y.Scale, framePos.Y.Offset + delta.Y)
+end
+
+Frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        mousePos = input.Position
+        framePos = Frame.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+Frame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        update(input)
+    end
+end)
+
+-- Create toggle buttons and features
+
+-- Function to create toggle buttons
+local function createToggle(name, position, callback)
+    local ToggleFrame = Instance.new("Frame")
+    ToggleFrame.Size = UDim2.new(1, -20, 0, 40)
+    ToggleFrame.Position = position
+    ToggleFrame.BackgroundTransparency = 1
+    ToggleFrame.Parent = Frame
+
+    local Label = Instance.new("TextLabel")
+    Label.Size = UDim2.new(0.7, 0, 1, 0)
+    Label.BackgroundTransparency = 1
+    Label.Text = name
+    Label.TextColor3 = Color3.new(1, 1, 1)
+    Label.Font = Enum.Font.SourceSans
+    Label.TextSize = 18
+    Label.TextXAlignment = Enum.TextXAlignment.Left
+    Label.Parent = ToggleFrame
+
+    local ToggleButton = Instance.new("TextButton")
+    ToggleButton.Size = UDim2.new(0, 50, 0, 25)
+    ToggleButton.Position = UDim2.new(0.75, 0, 0.25, 0)
+    ToggleButton.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+    ToggleButton.Text = "OFF"
+    ToggleButton.TextColor3 = Color3.new(1, 1, 1)
+    ToggleButton.Font = Enum.Font.SourceSansBold
+    ToggleButton.TextSize = 18
+    ToggleButton.Parent = ToggleFrame
+
+    local toggled = false
+
+    ToggleButton.MouseButton1Click:Connect(function()
+        toggled = not toggled
+        if toggled then
+            ToggleButton.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+            ToggleButton.Text = "ON"
+        else
+            ToggleButton.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+            ToggleButton.Text = "OFF"
+        end
+        callback(toggled)
+    end)
+end
+
+-- Feature: Infinite Stamina
+local staminaConnection
+createToggle("Infinite Stamina", UDim2.new(0, 10, 0, 40), function(enabled)
+    if enabled then
+        staminaConnection = RunService.Heartbeat:Connect(function()
+            local character = LocalPlayer.Character
+            if character then
+                local humanoid = character:FindFirstChildOfClass("Humanoid")
+                if humanoid and humanoid:FindFirstChild("Stamina") then
+                    humanoid.Stamina.Value = humanoid.Stamina.MaxValue
+                end
+            end
+        end)
+    else
+        if staminaConnection then
+            staminaConnection:Disconnect()
+            staminaConnection = nil
+        end
+    end
+end)
+
+-- Feature: No Knife Cooldown
+local knifeCooldownConnection
+createToggle("No Knife Cooldown", UDim2.new(0, 10, 0, 90), function(enabled)
+    if enabled then
+        local mt = getrawmetatable(game)
+        local oldNamecall = mt.__namecall
+        setreadonly(mt, false)
+        mt.__namecall = newcclosure(function(self, ...)
+            local method = getnamecallmethod()
+            local args = {...}
+            if tostring(self) == "Knife" and method == "FireServer" then
+                -- Prevent cooldown by skipping cooldown checks
+                return
+            end
+            return oldNamecall(self, ...)
+        end)
+        knifeCooldownConnection = true
+    else
+        if knifeCooldownConnection then
+            -- Reload script or reset metatable to remove hook
+            -- This is a placeholder as resetting metatable hooks requires script reload
+            knifeCooldownConnection = nil
+        end
+    end
+end)
+
+-- Feature: Auto Knife (auto attack nearby players)
+local autoKnifeConnection
+createToggle("Auto Knife", UDim2.new(0, 10, 0, 140), function(enabled)
+    if enabled then
+        autoKnifeConnection = RunService.Heartbeat:Connect(function()
+            local character = LocalPlayer.Character
+            if not character then return end
+            local humanoidRootPart = character:FindFirstChild("HumanoidRootPart")
+            if not humanoidRootPart then return end
+
+            for _, player in pairs(Players:GetPlayers()) do
+                if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                    local targetHRP = player.Character.HumanoidRootPart
+                    local distance = (humanoidRootPart.Position - targetHRP.Position).Magnitude
+                    if distance <= 5 then
+                        -- Fire knife attack event
+                        local knifeEvent = LocalPlayer.Backpack:FindFirstChild("Knife") or LocalPlayer.Character:FindFirstChild("Knife")
+                        if knifeEvent and knifeEvent:FindFirstChild("KnifeEvent") then
+                            pcall(function()
+                                knifeEvent.KnifeEvent:FireServer(player.Character)
+                            end)
+                        else
+                            -- Try to find remote event in ReplicatedStorage or elsewhere
+                            local ReplicatedStorage = game:GetService("ReplicatedStorage")
+                            local knifeRemote = ReplicatedStorage:FindFirstChild("KnifeEvent") or ReplicatedStorage:FindFirstChild("Knife")
+                            if knifeRemote and knifeRemote:IsA("RemoteEvent") then
+                                pcall(function()
+                                    knifeRemote:FireServer(player.Character)
+                                end)
+                            end
+                        end
+                    end
+                end
+            end
+        end)
+    else
+        if autoKnifeConnection then
+            autoKnifeConnection:Disconnect()
+            autoKnifeConnection = nil
+        end
+    end
+end)
